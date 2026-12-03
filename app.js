@@ -5,10 +5,11 @@ const state = { massKg: 2, surfaceKey: "wood", pullN: 0, velocity: 0, position: 
 const el = id => document.getElementById(id);
 function calculatePhysics({ massKg, mu, pullN, velocity }) {
   const normalN = massKg * G;
-  const frictionN = mu * normalN;
+  const frictionLimitN = mu * normalN;
   const moving = Math.abs(velocity) > .0001;
-  const netForceN = moving ? pullN - Math.sign(velocity) * frictionN : Math.max(0, pullN - frictionN);
-  return { normalN, frictionN, netForceN, accelerationMps2: netForceN / massKg, velocityMps: velocity };
+  const frictionN = moving ? frictionLimitN : Math.min(pullN, frictionLimitN);
+  const netForceN = moving ? pullN - Math.sign(velocity) * frictionLimitN : Math.max(0, pullN - frictionLimitN);
+  return { normalN, frictionN, frictionLimitN, netForceN, accelerationMps2: netForceN / massKg, velocityMps: velocity };
 }
 function currentPhysics() { return calculatePhysics({ massKg: state.massKg, mu: surfaces[state.surfaceKey].mu, pullN: state.pullN, velocity: state.velocity }); }
 function fmt(n, places = 1) { return (Math.abs(n) < .0005 ? 0 : n).toFixed(places); }
@@ -26,7 +27,7 @@ function render() {
   el("velocity-value").textContent = fmt(state.velocity, 2);
   el("accel-note").textContent = `加速度 ${fmt(physics.accelerationMps2, 2)} m/s²`;
   el("friction-note").textContent = Math.abs(state.velocity) > .001 ? "方向与运动相反" : "静止时摩擦力与拉力平衡";
-  el("formula-value").textContent = `${fmt(physics.frictionN)} N`;
+  el("formula-value").textContent = `${fmt(physics.frictionLimitN)} N`;
   el("gauge-value").textContent = Math.round(state.pullN);
   el("gauge").setAttribute("aria-label", `拖动测力计改变拉力，当前 ${Math.round(state.pullN)} 牛顿；方向键可微调`);
   el("pull-force").value = Math.round(state.pullN);
